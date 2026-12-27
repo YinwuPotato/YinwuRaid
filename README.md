@@ -1,39 +1,43 @@
-# YinwuRaid — Yinwu灾厄袭击
-# YinwuRaid — Raid System
+# YinwuRaid · 倒置信标与灾厄袭击
 
-**最新版本：v1.2.3** | [下载 Release](https://github.com/YinwuPotato/YinwuRaid/releases/tag/v1.2.3)
+**v1.2.3** · [下载最新版](https://github.com/YinwuPotato/YinwuRaid/releases/latest) · Java 21 · Paper / Folia · [LGPL-3.0](LICENSE)
 
-Multi-wave calamity raid system triggered by high-level Bad Omen effects.
+通过倒置信标获得高等级不祥之兆，进入村庄触发多波次袭击。玩家可用灾厄之种强化装备，并按村民职业领取奖励。
 
-基于高等级不祥之兆触发的多波次灾厄袭击系统，包含信标、种子强化、村民奖励等完整机制。
-
-> ⚡ 完全兼容 Folia 区域线程调度，全部事件驱动。
-
----
-
-## Features | 功能概览
-
-| 模块 | 说明 |
-|------|------|
-| 🗿 **倒置信标** | 自定义多层信标结构检测，触发灾厄效果 |
-| 🌱 **灾厄之种** | 升级装备已有附魔等级，突破原版上限 |
-| 👹 **多波次袭击** | 每波含幻术师，支持精英怪、Boss 机制 |
-| 🎁 **村民奖励** | 职业绑定奖励池（14 职业 + 默认），英雄等级越高越好 |
-| 🌫️ **灾厄效果** | 粒子迷雾（白/绿）、BossBar、音效 |
-| 🧟 **MythicMobs** | 软依赖，支持自定义生物生成 |
-
----
-
-## Quick Start | 快速开始
+## 快速开始
 
 1. 将 `YinwuRaid-1.2.3.jar` 放入 `plugins/` 目录
 2. 重启服务器
 3. 搭建**倒置信标**结构，右键信标消耗材料（下界之星 / 不祥之瓶）激活
 4. 获得高等级**不祥之兆**效果（6-10 级）→ 进入村庄自动触发灾厄袭击
 
----
+发布包已包含 YinwuPluginLib。可选安装 [YinwuForge](https://github.com/YinwuPotato/YinwuForge) 获取锻造材料、[YinwuEnchant](https://github.com/YinwuPotato/YinwuEnchant) 获取自定义附魔书，或使用 MythicMobs 生成自定义怪物。
 
-## Commands | 命令
+## 倒置信标搭建
+
+把信标放在木桶、箱子或陷阱箱正上方。以信标为中心，从下往上逐层铺满下表所列方块。每完成一层，信标提升一级。
+
+| 相对高度 | 方块 | 尺寸 | 灾厄等级 |
+|---|---|---|---|
+| Y + 1 | 铁块 | 3 × 3 | 7 |
+| Y + 2 | 金块 | 5 × 5 | 8 |
+| Y + 3 | 钻石块 | 7 × 7 | 9 |
+| Y + 4 | 下界合金块 | 9 × 9 | 10 |
+
+默认激活需 1 颗下界之星。四层都使用绿宝石块时可触发 6 级彩蛋袭击，消耗 64 瓶不祥之瓶。结构和消耗见 [raid/config.yml](src/main/resources/raid/config.yml)，怪物与村民奖励分别见 [raid/](src/main/resources/raid/) 和 [rewards/](src/main/resources/rewards/)。
+
+## 功能概览
+
+| 模块 | 说明 |
+|------|------|
+| **倒置信标** | 自定义多层信标结构检测，触发灾厄效果 |
+| **灾厄之种** | 升级装备已有附魔等级，突破原版上限 |
+| **多波次袭击** | 每波含幻术师，支持精英怪、Boss 机制 |
+| **村民奖励** | 职业绑定奖励池（14 职业 + 默认），英雄等级越高越好 |
+| **灾厄效果** | 粒子迷雾（白/绿）、BossBar、音效 |
+| **MythicMobs** | 软依赖，支持自定义生物生成 |
+
+## 命令
 
 主命令 `/yinwuraid`，别名 `/yr`。
 
@@ -46,9 +50,7 @@ Multi-wave calamity raid system triggered by high-level Bad Omen effects.
 
 > `debug trigger [level]` 可手动触发指定等级（7-10）的灾厄袭击；`debug spawn <生物> [数量]` 可生成测试怪物。`give` 支持的物品 ID：`SEED1`、`SEED2`（灾厄之种 I / II）。
 
----
-
-## Architecture | 架构
+## 架构
 
 ```
 YinwuRaid
@@ -63,58 +65,38 @@ YinwuRaid
 └── YinwuRaidPlugin      # 主类
 ```
 
----
-
-## Build | 构建
-
-```bash
-git clone https://github.com/YinwuPotato/YinwuRaid.git
-cd YinwuRaid
-mvn clean package
-```
-
-产出：`target/YinwuRaid-1.2.3.jar`
-
-> **前置步骤（首次构建必需）**：本插件依赖共享库 `YinwuPluginLib`，而它不在 Maven 中央仓库。
-> 首次构建前先克隆并安装一次：
->
-> ```bash
-> git clone https://github.com/YinwuPotato/YinwuPluginLib.git
-> cd YinwuPluginLib && mvn clean install
-> ```
->
-> 之后回到本仓库 `mvn clean package` 即可。父 POM（`net.yinwu:YinwuPlugins:1.0.1`）
-> 已随仓库提供在 `parent/pom.xml`，无需额外操作。
-
----
-
-## Dependencies | 依赖
-
-- **[YinwuPluginLib](https://github.com/YinwuPotato/YinwuPluginLib)**（**构建期**前置 —— 构建产物已把该库 shade 进 jar，服务器上**不需要**单独安装它）
-- **[Paper API 1.21+](https://papermc.io/)**（provided）
-- **[YinwuForge](https://github.com/YinwuPotato/YinwuForge)**（可选，袭击掉落可锻造材料）
-- **[YinwuEnchant](https://github.com/YinwuPotato/YinwuEnchant)**（可选，袭击奖励含自定义附魔书）
-- **MythicMobs**（可选，自定义生物生成）
-
----
-
-## Design Principles | 设计原则
+## 设计原则
 
 - **事件驱动** — 无轮询，全部通过事件监听触发
 - **Folia 安全** — 全部跨区域操作正确路由
 - **配置化** — 26 个配置类，全部可热重载
 
----
+## 从源码构建
 
+使用 JDK 21 和 Maven 3.9，按 Paper API 1.21.8 编译。仓库内的 [父 POM](parent/pom.xml) 管理编译和打包配置。
 
-## License | 许可证
+首次构建，请先将 [YinwuPluginLib 1.0.3](https://github.com/YinwuPotato/YinwuPluginLib) 和它的父 POM 安装到本地 Maven 仓库。已有对应版本时可直接执行第二组命令。
 
-LGPL-3.0 —— 见 [LICENSE](LICENSE)。
+```bash
+git clone https://github.com/YinwuPotato/YinwuPluginLib.git
+cd YinwuPluginLib
+mvn -N -f parent/pom.xml install
+mvn clean install
+cd ..
 
----
+git clone https://github.com/YinwuPotato/YinwuRaid.git
+cd YinwuRaid
+mvn clean package
+```
 
-## Links | 链接
+生成的文件为 `target/YinwuRaid-1.2.3.jar`。请使用完整 JAR，`original-` 开头的文件不包含运行库。
+
+## 相关链接
 
 - 仓库：[github.com/YinwuPotato/YinwuRaid](https://github.com/YinwuPotato/YinwuRaid)
 - 关联：[YinwuForge](https://github.com/YinwuPotato/YinwuForge) | [YinwuEnchant](https://github.com/YinwuPotato/YinwuEnchant)
 - 作者：Qumingjam
+
+## 许可证
+
+本项目采用 [GNU LGPL v3](LICENSE)。配套的 GNU GPL v3 全文见 [COPYING](COPYING)。
