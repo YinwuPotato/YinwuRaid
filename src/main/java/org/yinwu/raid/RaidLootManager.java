@@ -384,6 +384,7 @@ public class RaidLootManager {
                 }
             }
 
+            org.yinwu.beacon.DisasterSeedManager.markSeed(plugin, meta, seedKey);
             seed.setItemMeta(meta);
         }
 

@@ -600,17 +600,8 @@ public class SpecialRaidListener implements Listener {
             return;
         }
 
-        Location beaconLoc = null;
         UUID pUid = player.getUniqueId();
-
-        if (beaconLocations.containsKey(pUid)) {
-            beaconLoc = beaconLocations.get(pUid);
-        } else if (plugin.getBeaconDetector() != null) {
-            beaconLoc = plugin.getBeaconDetector().getLastDetectedBeacon();
-            if (beaconLoc != null) {
-                beaconLocations.put(pUid, beaconLoc.clone());
-            }
-        }
+        Location beaconLoc = beaconLocations.get(pUid);
 
         if (beaconLoc != null) {
             plugin.getLogger().fine(String.format("§e\u2734 已清除信标 (%d,%d,%d) 的旧缓存，准备重新搜索",

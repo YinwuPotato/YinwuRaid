@@ -220,15 +220,17 @@ public class YinwuRaidCommand implements CommandExecutor, TabCompleter {
                     }
                 }
 
+                org.yinwu.beacon.DisasterSeedManager.markSeed(plugin, meta, seedKey);
                 item.setItemMeta(meta);
             }
         }
 
-        // ✅ Folia 兼容：使用 RegionScheduler 在玩家所在区域线程中添加物品
-        org.bukkit.Bukkit.getRegionScheduler().run(plugin, player.getLocation(), (task) -> {
+        player.getScheduler().run(plugin, task -> {
             if (!player.isOnline()) return;
-            player.getInventory().addItem(item);
-        });
+            for (ItemStack rest : player.getInventory().addItem(item).values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), rest);
+            }
+        }, null);
 
         player.sendMessage("§a━━━━━━━━━━━━━━━━");
         player.sendMessage("§6§l[YinwuRaid] §a已获得物品！");

@@ -201,7 +201,11 @@ public class DisasterSeedManager {
                 String selected = availableCustom.get(
                     ThreadLocalRandom.current().nextInt(availableCustom.size()));
                 int currentLevel = enchantAPI.getEnchantmentLevel(targetItem, selected);
-                enchantAPI.applyEnchantment(targetItem, selected, currentLevel + 1);
+                targetItem.setItemMeta(meta);
+                ItemStack applied = enchantAPI.applyEnchantment(targetItem, selected, currentLevel + 1);
+                if (applied == null || enchantAPI.getEnchantmentLevel(applied, selected) <= currentLevel) break;
+                targetItem = applied;
+                meta = targetItem.getItemMeta();
                 enhanced = true;
 
                 if (plugin.getConfigManager().isDebugEnabled()) {
@@ -243,14 +247,29 @@ public class DisasterSeedManager {
         return targetItem;
     }
 
-    private int calculateEnhancementTimes(ItemStack seed) {
-        if (seed == null) return 0;
+    /** 新版种子带 PDC 类型标记；历史种子只接受原格式的彩色成书名称。 */
+    public static void markSeed(YinwuRaidPlugin plugin, ItemMeta meta, String key) {
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "disaster_seed"),
+            PersistentDataType.STRING, key);
+    }
 
-        // 获取显示名称并去除颜色代码
-        String name = "";
-        if (seed.hasItemMeta() && seed.getItemMeta().hasDisplayName()) {
-            name = ChatColor.stripColor(seed.getItemMeta().getDisplayName());
-        }
+    String seedKey(ItemStack seed) {
+        if (seed == null || seed.getType() != Material.WRITTEN_BOOK || !seed.hasItemMeta()) return null;
+        ItemMeta meta = seed.getItemMeta();
+        String key = meta.getPersistentDataContainer().get(new NamespacedKey(plugin, "disaster_seed"),
+            PersistentDataType.STRING);
+        if (key != null) return "seed-1".equals(key) || "seed-2".equals(key) ? key : null;
+        if (!meta.hasDisplayName()) return null;
+        return switch (meta.getDisplayName()) {
+            case "§d灾厄之种I" -> "seed-1";
+            case "§d灾厄之种II" -> "seed-2";
+            default -> null;
+        };
+    }
+
+    private int calculateEnhancementTimes(ItemStack seed) {
+        String bestMatchKey = seedKey(seed);
+        if (bestMatchKey == null) return 0;
 
         double roll = ThreadLocalRandom.current().nextDouble();
 
@@ -264,34 +283,7 @@ public class DisasterSeedManager {
         }
 
         Map<String, Map<Integer, Double>> seedChances = enhancementConfig.getSeedChances();
-        Map<String, String> seedNames = enhancementConfig.getSeedNames();
-
-        if (seedChances == null || seedChances.isEmpty() || seedNames == null || seedNames.isEmpty()) {
-            plugin.getLogger().warning("§c✗ 灾厄之种概率配置为空");
-            return 0;
-        }
-
-        // 按名称匹配种子配置，收集所有匹配项后选择名称最长的（最精确的匹配）
-        String bestMatchKey = null;
-        int bestMatchLength = 0;
-
-        for (Map.Entry<String, String> entry : seedNames.entrySet()) {
-            String seedKey = entry.getKey();
-            String seedName = entry.getValue();
-            String cleanSeedName = ChatColor.stripColor(seedName);
-
-            if (name.contains(cleanSeedName)) {
-                if (bestMatchKey == null || cleanSeedName.length() > bestMatchLength) {
-                    bestMatchKey = seedKey;
-                    bestMatchLength = cleanSeedName.length();
-                }
-            }
-        }
-
-        if (bestMatchKey == null) {
-            plugin.getLogger().warning("§c[DEBUG] 未找到匹配的灾厄之种配置！物品名称: " + name);
-            return 0;
-        }
+        if (seedChances == null || seedChances.isEmpty()) return 0;
 
         // 获取对应种子的概率配置
         Map<Integer, Double> chances = seedChances.get(bestMatchKey);

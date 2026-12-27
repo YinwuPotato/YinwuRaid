@@ -22,6 +22,23 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class BeaconGUI {
 
+    /** 只在所属玩家线程访问；异步结构检查仅捕获位置副本。 */
+    public static final class Session implements org.bukkit.inventory.InventoryHolder {
+        private final org.bukkit.Location beacon;
+        private Inventory inventory;
+        private boolean activating;
+
+        private Session(org.bukkit.Location beacon) { this.beacon = beacon.clone(); }
+        @Override public Inventory getInventory() { return inventory; }
+        public org.bukkit.Location beacon() { return beacon.clone(); }
+        public boolean beginActivation() {
+            if (activating) return false;
+            activating = true;
+            return true;
+        }
+        public void endActivation() { activating = false; }
+    }
+
     /** 激活按钮槽位（槽 44 材料槽正下方） */
     public static final int ACTIVATE_SLOT = 53;
     /** 激活材料槽位（下界之星 / 不详之瓶） */
@@ -45,8 +62,10 @@ public class BeaconGUI {
      * 打开灾厄信标 GUI。
      * @param detectedLevel 右键时检测到的信标等级（决定各层 ✓/✗ 显示）
      */
-    public void openBeaconGUI(Player player, int detectedLevel) {
-        Inventory gui = plugin.getServer().createInventory(null, 54, "§4§l灾厄信标");
+    public void openBeaconGUI(Player player, int detectedLevel, org.bukkit.Location beacon) {
+        Session session = new Session(beacon);
+        Inventory gui = plugin.getServer().createInventory(session, 54, "§4§l灾厄信标");
+        session.inventory = gui;
         BeaconConfig bc = configManager.getBeaconConfig();
         Map<Integer, LayerConfig> layers = bc != null ? bc.getLayers() : null;
 
@@ -87,13 +106,17 @@ public class BeaconGUI {
 
         // 灾厄强化入口
         if (slot == ENHANCE_BUTTON_SLOT) {
-            listener.openEnhancer(player);
+            player.getScheduler().run(plugin, task -> {
+                if (player.getOpenInventory().getTopInventory().getHolder() == inv.getHolder()) {
+                    listener.openEnhancer(player);
+                }
+            }, null);
             return true;
         }
 
         // 激活按钮：彩蛋由结构等级决定，监听器按等级判断
         if (slot == ACTIVATE_SLOT) {
-            listener.tryActivateBeacon(player, false);
+            listener.tryActivateBeacon(player, inv);
             return true;
         }
         return false;
